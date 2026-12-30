@@ -1,0 +1,34 @@
+services:
+  itglue-mcp:
+    container_name: itglue-mcp
+    image: ghcr.io/jcsdy/itglue-mcp:latest
+    restart: unless-stopped
+    ports:
+      # Use "127.0.0.1:8080:8080" if only cloudflared on this host should reach it
+      - 8080:8080
+    environment:
+      # --- IT Glue API (required) ---
+      ITGLUE_API_KEY: ${ITGLUE_API_KEY}
+      ITGLUE_REGION: ${ITGLUE_REGION:-us}
+      # --- Inbound auth (at least one) ---
+      CF_ACCESS_TEAM_DOMAIN: ${CF_ACCESS_TEAM_DOMAIN:-}
+      CF_ACCESS_AUD: ${CF_ACCESS_AUD:-}
+      MCP_BEARER_TOKEN: ${MCP_BEARER_TOKEN:-}
+      # --- Optional ---
+      READ_ONLY: ${READ_ONLY:-true}
+      ALLOW_PASSWORD_VALUES: ${ALLOW_PASSWORD_VALUES:-false}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+
+  # Optional Cloudflare Tunnel. Start with: docker compose --profile tunnel up -d
+  # Point the tunnel's public hostname at http://itglue-mcp:8080
+  cloudflared:
+    container_name: itglue-mcp-cloudflared
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - itglue-mcp
